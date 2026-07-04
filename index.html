@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentCore — Agency Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@500;700;800&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0D10; --surface:#14171C; --surface-2:#1B1F26; --border:#262B33;
+    --text:#ECEEF1; --text-muted:#8B919C; --text-dim:#5A606B;
+    --amber:#F2A93B; --amber-deep:#1A1206; --teal:#4FD1C5; --teal-deep:#08201D; --red:#EF6B6B; --red-deep:#2A1010;
+    --disp:'Libre Franklin',sans-serif; --body:'Source Sans 3',sans-serif; --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.5;
+    max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:40px;}
+  .hidden{display:none!important;}
+  ::selection{background:var(--amber);color:var(--amber-deep);}
+
+  /* ---------- pulse signature ---------- */
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;
+    animation:pulseGlow 2s infinite;}
+  @keyframes pulseGlow{
+    0%,100%{box-shadow:0 0 0 0 rgba(242,169,59,.55);}
+    50%{box-shadow:0 0 0 7px rgba(242,169,59,0);}
+  }
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim);}
+
+  /* ---------- auth screen ---------- */
+  #authScreen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;}
+  .wordmark{font-family:var(--disp);font-weight:800;font-size:30px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+  .tagline{color:var(--text-muted);font-size:15px;margin-bottom:32px;}
+  .authToggle{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:4px;margin-bottom:24px;}
+  .authToggleBtn{flex:1;padding:11px 4px;background:none;border:none;border-radius:8px;color:var(--text-dim);
+    font-family:var(--body);font-size:14px;font-weight:600;cursor:pointer;transition:.15s;}
+  .authToggleBtn.active{background:var(--surface-2);color:var(--text);}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--text-dim);margin-bottom:7px;}
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--surface);border:1px solid var(--border);border-radius:9px;
+    padding:13px 14px;color:var(--text);font-family:var(--body);font-size:16px;outline:none;transition:.15s;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--amber);}
+  .field select{appearance:none;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="14" height="9"><path d="M1 1l6 6 6-6" stroke="%238B919C" stroke-width="1.6" fill="none"/></svg>');
+    background-repeat:no-repeat;background-position:right 14px center;}
+  .btn{width:100%;border:none;border-radius:10px;padding:14px 20px;font-family:var(--body);font-size:15px;
+    font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .15s;}
+  .btn:active{opacity:.85;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-amber{background:var(--amber);color:var(--amber-deep);}
+  .btn-ghost{background:none;border:1px solid var(--border);color:var(--text-muted);}
+  .btn-teal{background:var(--teal);color:var(--teal-deep);}
+  .spinner{width:14px;height:14px;border:2px solid rgba(0,0,0,.25);border-top-color:currentColor;
+    border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .errorBox{background:var(--red-deep);border:1px solid #4A1E1E;border-radius:9px;padding:11px 14px;
+    color:#FCA5A5;font-size:13px;margin-top:14px;font-family:var(--mono);}
+  .authFooter{text-align:center;margin-top:22px;color:var(--text-dim);font-size:12px;font-family:var(--mono);
+    display:flex;align-items:center;justify-content:center;gap:7px;}
+
+  /* ---------- dashboard shell ---------- */
+  #dashScreen{min-height:100vh;}
+  .topbar{position:sticky;top:0;z-index:5;background:rgba(11,13,16,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;}
+  .topbarLeft{display:flex;align-items:center;gap:9px;}
+  .topbarWordmark{font-family:var(--disp);font-weight:800;font-size:17px;}
+  .iconBtn{background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:8px;
+    width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;}
+
+  .tabStrip{display:flex;gap:4px;overflow-x:auto;padding:12px 16px;border-bottom:1px solid var(--border);
+    scrollbar-width:none;}
+  .tabStrip::-webkit-scrollbar{display:none;}
+  .tabBtn{flex-shrink:0;background:none;border:1px solid transparent;border-radius:20px;padding:8px 15px;
+    font-family:var(--body);font-size:13px;font-weight:600;color:var(--text-dim);cursor:pointer;white-space:nowrap;}
+  .tabBtn.active{background:var(--surface-2);border-color:var(--border);color:var(--amber);}
+
+  .tabContent{padding:22px 20px 60px;}
+  .pane{display:none;}
+  .pane.active{display:block;}
+
+  /* ---------- overview ---------- */
+  .heroCard{margin-bottom:18px;}
+  .heroAgency{font-family:var(--disp);font-weight:800;font-size:26px;letter-spacing:-.01em;margin:6px 0 4px;}
+  .heroMeta{display:flex;align-items:center;gap:8px;color:var(--text-muted);font-size:13px;}
+  .statGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px;}
+  .statCard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;}
+  .statNum{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--text);}
+  .statLabel{font-size:11px;color:var(--text-dim);margin-top:3px;}
+  .ctaRow{display:flex;gap:10px;margin-top:20px;}
+  .ctaRow .btn{flex:1;}
+
+  /* ---------- cards / sections ---------- */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px;margin-bottom:14px;}
+  .sectionTitle{font-family:var(--disp);font-weight:700;font-size:16px;margin-bottom:4px;}
+  .sectionSub{color:var(--text-dim);font-size:12.5px;margin-bottom:14px;}
+
+  /* ---------- test chat console ---------- */
+  .consoleHead{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+  .consoleHead .eyebrow{color:var(--amber);}
+  .leadSetupGrid{display:grid;gap:10px;margin-bottom:14px;}
+  .console{background:#08090B;border:1px solid var(--border);border-radius:11px;padding:14px;
+    max-height:340px;overflow-y:auto;font-family:var(--mono);font-size:12.5px;}
+  .logLine{margin-bottom:11px;line-height:1.55;}
+  .logTime{color:var(--text-dim);}
+  .logTag-you{color:var(--teal);}
+  .logTag-agent{color:var(--amber);}
+  .logTag-err{color:var(--red);}
+  .logBody{color:var(--text);display:block;margin-top:2px;font-family:var(--body);font-size:13.5px;}
+  .typingRow{display:flex;align-items:center;gap:6px;color:var(--text-dim);font-size:12px;font-family:var(--mono);}
+  .chatInputRow{display:flex;gap:8px;margin-top:12px;}
+  .chatInputRow textarea{flex:1;resize:none;min-height:46px;max-height:120px;}
+  .sendBtn{width:46px;height:46px;border-radius:10px;background:var(--amber);color:var(--amber-deep);
+    border:none;font-size:18px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .sendBtn:disabled{opacity:.4;}
+
+  /* ---------- leads ---------- */
+  .leadRow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--border);}
+  .leadRow:last-child{border-bottom:none;}
+  .leadName{font-weight:600;font-size:14.5px;}
+  .leadMeta{color:var(--text-dim);font-size:12px;margin-top:2px;font-family:var(--mono);}
+  .badge{font-family:var(--mono);font-size:10.5px;font-weight:500;padding:4px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.04em;}
+  .badge-cold{background:#1B1F26;color:var(--text-dim);}
+  .badge-warm{background:#2A2010;color:var(--amber);}
+  .badge-hot{background:var(--amber-deep);color:var(--amber);box-shadow:0 0 0 1px rgba(242,169,59,.3) inset;}
+  .badge-booked{background:var(--teal-deep);color:var(--teal);}
+  .badge-lost{background:var(--red-deep);color:var(--red);}
+  .emptyState{text-align:center;padding:40px 16px;color:var(--text-dim);}
+  .emptyState .eyebrow{display:block;margin-bottom:8px;}
+
+  /* ---------- knowledge ---------- */
+  .kbItem{padding:12px 0;border-bottom:1px solid var(--border);}
+  .kbItem:last-child{border-bottom:none;}
+  .kbItemHead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .kbTitle{font-weight:600;font-size:14px;}
+  .kbBody{color:var(--text-muted);font-size:13px;margin-top:4px;line-height:1.5;}
+  .delBtn{background:none;border:none;color:var(--text-dim);font-size:17px;cursor:pointer;flex-shrink:0;padding:0 2px;}
+  .addRow{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+
+  .footerNote{text-align:center;color:var(--text-dim);font-size:11.5px;font-family:var(--mono);margin-top:18px;line-height:1.7;}
+  .rawErr{margin-top:10px;background:#08090B;border:1px solid #4A1E1E;border-radius:8px;padding:10px 12px;
+    font-family:var(--mono);font-size:11px;color:#FCA5A5;white-space:pre-wrap;word-break:break-all;}
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div id="authScreen">
+  <div class="wordmark"><span class="pulse"></span> AgentCore</div>
+  <div class="eyebrow" style="color:var(--teal);margin-bottom:14px;">BUILD v3</div>
+  <div class="tagline">Your sales team that never clocks out.</div>
+
+  <div class="authToggle">
+    <button class="authToggleBtn active" id="toggleLogin" onclick="setAuthMode('login')">Sign in</button>
+    <button class="authToggleBtn" id="toggleRegister" onclick="setAuthMode('register')">Create account</button>
+  </div>
+
+  <!-- LOGIN FORM -->
+  <div id="loginForm">
+    <div class="field"><label>Email</label><input id="li-email" type="email" placeholder="you@agency.com"></div>
+    <div class="field"><label>Password</label><input id="li-pass" type="password" placeholder="••••••••"></div>
+    <button class="btn btn-amber" id="li-btn" onclick="handleLogin()">Sign in</button>
+  </div>
+
+  <!-- REGISTER FORM -->
+  <div id="registerForm" class="hidden">
+    <div class="field"><label>Agency name</label><input id="rg-agency" placeholder="e.g. Northline Growth"></div>
+    <div class="field"><label>Agency type</label>
+      <select id="rg-type">
+        <option value="marketing">Marketing</option>
+        <option value="recruitment">Recruitment</option>
+        <option value="general">General</option>
+      </select>
+    </div>
+    <div class="field"><label>Agent name</label><input id="rg-agent" placeholder="What should your AI be called?"></div>
+    <div class="field"><label>Your email</label><input id="rg-email" type="email" placeholder="you@agency.com"></div>
+    <div class="field"><label>Password</label><input id="rg-pass" type="password" placeholder="Min 8 characters"></div>
+    <button class="btn btn-amber" id="rg-btn" onclick="handleRegister()">Create account</button>
+  </div>
+
+  <div id="authError" class="errorBox hidden"></div>
+
+  <div class="authFooter"><span class="pulse" id="serverPulse" style="animation:none;background:var(--text-dim);"></span> <span id="serverStatusText">Checking server…</span></div>
+</div>
+
+<!-- ============ DASHBOARD SCREEN ============ -->
+<div id="dashScreen" class="hidden">
+  <div class="topbar">
+    <div class="topbarLeft"><span class="pulse"></span> <span class="topbarWordmark">AgentCore</span></div>
+    <button class="iconBtn" onclick="handleLogout()" title="Log out">⏻</button>
+  </div>
+
+  <div class="tabStrip">
+    <button class="tabBtn active" data-tab="overview" onclick="switchTab('overview')">Overview</button>
+    <button class="tabBtn" data-tab="test" onclick="switchTab('test')">Test Chat</button>
+    <button class="tabBtn" data-tab="leads" onclick="switchTab('leads')">Leads</button>
+    <button class="tabBtn" data-tab="knowledge" onclick="switchTab('knowledge')">Knowledge</button>
+    <button class="tabBtn" data-tab="settings" onclick="switchTab('settings')">Settings</button>
+  </div>
+
+  <div class="tabContent">
+
+    <!-- OVERVIEW -->
+    <div class="pane active" id="pane-overview">
+      <div class="heroCard">
+        <div class="eyebrow" id="ov-type">AGENCY</div>
+        <div class="heroAgency" id="ov-name">—</div>
+        <div class="heroMeta"><span class="pulse"></span> Agent <strong id="ov-agent">—</strong> is on shift</div>
+        <div class="statGrid">
+          <div class="statCard"><div class="statNum" id="stat-total">—</div><div class="statLabel">Total leads</div></div>
+          <div class="statCard"><div class="statNum" id="stat-hot">—</div><div class="statLabel">Hot leads</div></div>
+          <div class="statCard"><div class="statNum" id="stat-booked">—</div><div class="statLabel">Booked</div></div>
+        </div>
+        <div class="ctaRow">
+          <button class="btn btn-amber" onclick="switchTab('test')">Talk to your agent →</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sectionTitle">Endpoint</div>
+        <div class="sectionSub" id="ov-endpoint" style="font-family:var(--mono);word-break:break-all;"></div>
+      </div>
+    </div>
+
+    <!-- TEST CHAT -->
+    <div class="pane" id="pane-test">
+      <div class="consoleHead"><span class="pulse"></span> <span class="eyebrow">Live test — your agent, right now</span></div>
+
+      <div id="leadSetupCard" class="card">
+        <div class="sectionTitle">Start a test conversation</div>
+        <div class="sectionSub">Simulates a real prospect reaching your agent.</div>
+        <div class="leadSetupGrid">
+          <div class="field" style="margin-bottom:0;"><label>Lead name</label><input id="td-name" value="Test Prospect"></div>
+          <div class="field" style="margin-bottom:0;"><label>Lead email</label><input id="td-email" value="prospect@example.com"></div>
+          <div class="field" style="margin-bottom:0;"><label>Company (optional)</label><input id="td-company" placeholder="Acme Inc"></div>
+        </div>
+        <button class="btn btn-teal" style="margin-top:14px;" id="td-startbtn" onclick="startTestConversation()">Start conversation →</button>
+      </div>
+
+      <div id="chatCard" class="card hidden">
+        <div class="console" id="chatConsole"></div>
+        <div class="typingRow hidden" id="typingRow">● ● ● agent is typing</div>
+        <div class="chatInputRow">
+          <textarea id="chatInput" placeholder="Type a message…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendTestMessage();}"></textarea>
+          <button class="sendBtn" id="sendBtn" onclick="sendTestMessage()">→</button>
+        </div>
+        <button class="btn btn-ghost" style="margin-top:10px;" onclick="resetTestConversation()">New conversation</button>
+      </div>
+    </div>
+
+    <!-- LEADS -->
+    <div class="pane" id="pane-leads">
+      <div class="card">
+        <div class="sectionTitle">Leads</div>
+        <div class="sectionSub">Everyone your agent has spoken to.</div>
+        <div id="leadsList"></div>
+      </div>
+    </div>
+
+    <!-- KNOWLEDGE -->
+    <div class="pane" id="pane-knowledge">
+      <div class="card">
+        <div class="sectionTitle">Services</div>
+        <div class="sectionSub">What your agency offers — your agent quotes these directly.</div>
+        <div id="kb-service-list"></div>
+        <div class="addRow">
+          <input id="kb-service-title" placeholder="Service name">
+          <textarea id="kb-service-body" placeholder="Short description" rows="2"></textarea>
+          <button class="btn btn-ghost" onclick="addKnowledge('service')">+ Add service</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sectionTitle">FAQs</div>
+        <div class="sectionSub">Common questions your agent should answer correctly.</div>
+        <div id="kb-faq-list"></div>
+        <div class="addRow">
+          <input id="kb-faq-title" placeholder="Question">
+          <textarea id="kb-faq-body" placeholder="Answer" rows="2"></textarea>
+          <button class="btn btn-ghost" onclick="addKnowledge('faq')">+ Add FAQ</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="sectionTitle">Objections</div>
+        <div class="sectionSub">Pushback your agent should know how to handle.</div>
+        <div id="kb-objection-list"></div>
+        <div class="addRow">
+          <input id="kb-objection-title" placeholder="The objection, e.g. &quot;too expensive&quot;">
+          <textarea id="kb-objection-body" placeholder="How the agent should respond" rows="2"></textarea>
+          <button class="btn btn-ghost" onclick="addKnowledge('objection')">+ Add objection</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="pane" id="pane-settings">
+      <div class="card">
+        <div class="sectionTitle">Agent identity</div>
+        <div class="sectionSub">How your AI presents itself to prospects.</div>
+        <div class="field"><label>Agent name</label><input id="st-agent"></div>
+        <div class="field"><label>Brand color</label><input id="st-color" type="color" style="height:46px;padding:5px;"></div>
+      </div>
+      <div class="card">
+        <div class="sectionTitle">Greetings</div>
+        <div class="sectionSub">First message a lead sees on each channel.</div>
+        <div class="field"><label>Web chat greeting</label><textarea id="st-greet-chat" rows="2"></textarea></div>
+        <div class="field"><label>WhatsApp greeting</label><textarea id="st-greet-wa" rows="2"></textarea></div>
+      </div>
+      <button class="btn btn-amber" id="st-savebtn" onclick="saveSettings()">Save changes</button>
+      <div id="settingsMsg"></div>
+    </div>
+
+  </div>
+
+  <div class="footerNote">AgentCore · v2 · connected to your live backend</div>
+</div>
+
+<script>
+const BASE_URL = "https://agentcore-backend-production-fad4.up.railway.app";
+let token = "", agencyId = "", agencyCache = {}, conversationId = "", leadsCache = [], kbCache = [];
+let authMode = "login";
+
+/* ---------------- boot ---------------- */
+fetch(BASE_URL + "/health").then(r => r.json()).then(d => {
+  const ok = d.status === "ok";
+  document.getElementById("serverPulse").style.background = ok ? "var(--amber)" : "var(--red)";
+  document.getElementById("serverPulse").style.animation = ok ? "pulseGlow 2s infinite" : "none";
+  document.getElementById("serverStatusText").textContent = ok ? "Server is live" : "Server unreachable";
+}).catch(() => {
+  document.getElementById("serverStatusText").textContent = "Server unreachable";
+});
+document.getElementById("ov-endpoint").textContent = BASE_URL;
+
+/* ---------------- helpers ---------------- */
+async function api(endpoint, method = "GET", body = null, auth = false) {
+  const headers = { "Content-Type": "application/json" };
+  if (auth && token) headers["Authorization"] = "Bearer " + token;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res = await fetch(BASE_URL + endpoint, opts);
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, data: { error: e.message } };
+  }
+}
+function setBtnLoading(id, loading, label) {
+  const b = document.getElementById(id);
+  b.disabled = loading;
+  b.innerHTML = loading ? '<div class="spinner"></div>' : label;
+}
+function showAuthError(msg) {
+  const el = document.getElementById("authError");
+  el.textContent = msg; el.classList.remove("hidden");
+}
+function clearAuthError() { document.getElementById("authError").classList.add("hidden"); }
+
+/* ---------------- auth ---------------- */
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById("toggleLogin").classList.toggle("active", mode === "login");
+  document.getElementById("toggleRegister").classList.toggle("active", mode === "register");
+  document.getElementById("loginForm").classList.toggle("hidden", mode !== "login");
+  document.getElementById("registerForm").classList.toggle("hidden", mode !== "register");
+  clearAuthError();
+}
+
+async function handleLogin() {
+  clearAuthError();
+  setBtnLoading("li-btn", true);
+  const r = await api("/api/auth/login", "POST", {
+    email: document.getElementById("li-email").value,
+    password: document.getElementById("li-pass").value,
+  });
+  setBtnLoading("li-btn", false, "Sign in");
+  if (r.ok) { onAuthSuccess(r.data); }
+  else { showAuthError(r.data?.error || "Login failed"); }
+}
+
+async function handleRegister() {
+  clearAuthError();
+  setBtnLoading("rg-btn", true);
+  const r = await api("/api/auth/register", "POST", {
+    agencyName: document.getElementById("rg-agency").value,
+    agentName: document.getElementById("rg-agent").value,
+    agencyType: document.getElementById("rg-type").value,
+    email: document.getElementById("rg-email").value,
+    password: document.getElementById("rg-pass").value,
+  });
+  setBtnLoading("rg-btn", false, "Create account");
+  if (r.ok) { onAuthSuccess(r.data); }
+  else { showAuthError(r.data?.error || "Registration failed"); }
+}
+
+function onAuthSuccess(data) {
+  token = data.accessToken || "";
+  agencyId = data.agency?.id || "";
+  agencyCache = { name: data.agency?.name, type: data.agency?.type, agentName: document.getElementById("rg-agent")?.value || "" };
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("dashScreen").classList.remove("hidden");
+  renderOverviewBasic();
+  loadAgencySettings();
+  loadLeads();
+  loadKnowledge();
+}
+
+function handleLogout() {
+  token = ""; agencyId = ""; conversationId = ""; leadsCache = []; kbCache = [];
+  document.getElementById("dashScreen").classList.add("hidden");
+  document.getElementById("authScreen").classList.remove("hidden");
+  resetTestConversation();
+}
+
+/* ---------------- tabs ---------------- */
+function switchTab(name) {
+  document.querySelectorAll(".tabBtn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+  document.getElementById("pane-" + name).classList.add("active");
+}
+
+/* ---------------- overview ---------------- */
+function renderOverviewBasic() {
+  document.getElementById("ov-type").textContent = (agencyCache.type || "agency").toUpperCase();
+  document.getElementById("ov-name").textContent = agencyCache.name || "Your agency";
+  document.getElementById("ov-agent").textContent = agencyCache.agentName || "your AI";
+}
+function refreshStats() {
+  const total = leadsCache.length;
+  const hot = leadsCache.filter(l => l.status === "hot").length;
+  const booked = leadsCache.filter(l => l.status === "booked").length;
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("stat-hot").textContent = hot;
+  document.getElementById("stat-booked").textContent = booked;
+}
+
+/* ---------------- test chat ---------------- */
+function logTime() {
+  const d = new Date();
+  return d.toTimeString().slice(0,8);
+}
+function appendLog(tag, label, text) {
+  const c = document.getElementById("chatConsole");
+  const line = document.createElement("div");
+  line.className = "logLine";
+  line.innerHTML = `<span class="logTime">[${logTime()}]</span> <span class="logTag-${tag}">${label}</span><span class="logBody"></span>`;
+  line.querySelector(".logBody").textContent = text;
+  c.appendChild(line);
+  c.scrollTop = c.scrollHeight;
+}
+
+async function startTestConversation() {
+  setBtnLoading("td-startbtn", true);
+  const r = await api("/api/chat/lead", "POST", {
+    agencyId,
+    name: document.getElementById("td-name").value || "Test Prospect",
+    email: document.getElementById("td-email").value || "prospect@example.com",
+    company: document.getElementById("td-company").value || null,
+  });
+  setBtnLoading("td-startbtn", false, "Start conversation →");
+  if (r.ok && r.data?.conversationId) {
+    conversationId = r.data.conversationId;
+    document.getElementById("leadSetupCard").classList.add("hidden");
+    document.getElementById("chatCard").classList.remove("hidden");
+    document.getElementById("chatConsole").innerHTML = "";
+    appendLog("you", "[SESSION] ", "conversation started — say hello below");
+  } else {
+    appendLog("err", "[ERROR] ", r.data?.error || "Could not start conversation");
+  }
+}
+
+async function sendTestMessage() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg || !conversationId) return;
+  input.value = "";
+  appendLog("you", "[YOU] ", msg);
+  document.getElementById("typingRow").classList.remove("hidden");
+  document.getElementById("sendBtn").disabled = true;
+
+  const r = await api("/api/chat/message", "POST", { conversationId, message: msg });
+
+  document.getElementById("typingRow").classList.add("hidden");
+  document.getElementById("sendBtn").disabled = false;
+
+  if (r.ok && r.data?.reply) {
+    appendLog("agent", "[AGENT] ", r.data.reply);
+  } else {
+    appendLog("err", "[ERROR] ", r.data?.error || "No response from agent");
+  }
+}
+
+function resetTestConversation() {
+  conversationId = "";
+  document.getElementById("leadSetupCard").classList.remove("hidden");
+  document.getElementById("chatCard").classList.add("hidden");
+  document.getElementById("chatConsole").innerHTML = "";
+}
+
+/* ---------------- leads ---------------- */
+async function loadLeads() {
+  const r = await api("/api/leads", "GET", null, true);
+  const list = document.getElementById("leadsList");
+  if (!r.ok) {
+    list.innerHTML = `<div class="emptyState"><span class="eyebrow">Couldn't load leads</span>${r.data?.error || "Check /api/leads route"}</div>`;
+    return;
+  }
+  leadsCache = Array.isArray(r.data) ? r.data : (r.data.leads || r.data.data || []);
+  refreshStats();
+  if (!leadsCache.length) {
+    list.innerHTML = `<div class="emptyState"><span class="eyebrow">No leads yet</span>Run a test conversation to create one.</div>`;
+    return;
+  }
+  list.innerHTML = leadsCache.map(l => `
+    <div class="leadRow">
+      <div>
+        <div class="leadName">${escapeHtml(l.name || "Unknown")}</div>
+        <div class="leadMeta">${escapeHtml(l.contact || "")} · ${escapeHtml(l.channel || "chat")} · score ${l.score ?? 0}</div>
+      </div>
+      <span class="badge badge-${l.status || "cold"}">${l.status || "cold"}</span>
+    </div>
+  `).join("");
+}
+
+/* ---------------- knowledge base ---------------- */
+async function loadKnowledge() {
+  const r = await api("/api/knowledge", "GET", null, true);
+  if (!r.ok) {
+    ["service","faq","objection"].forEach(cat => {
+      document.getElementById("kb-" + cat + "-list").innerHTML =
+        `<div class="sectionSub" style="color:var(--red);">Couldn't load — ${r.data?.error || "check /api/knowledge route"}</div>`;
+    });
+    return;
+  }
+  kbCache = Array.isArray(r.data) ? r.data : (r.data.entries || r.data.knowledge || r.data.data || []);
+  renderKnowledge();
+}
+function renderKnowledge() {
+  ["service","faq","objection"].forEach(cat => {
+    const items = kbCache.filter(k => k.category === cat);
+    const el = document.getElementById("kb-" + cat + "-list");
+    el.innerHTML = items.length ? items.map(k => `
+      <div class="kbItem">
+        <div class="kbItemHead">
+          <div><div class="kbTitle">${escapeHtml(k.title)}</div><div class="kbBody">${escapeHtml(k.body)}</div></div>
+          <button class="delBtn" onclick="deleteKnowledge('${k.id}')">✕</button>
+        </div>
+      </div>`).join("") : `<div class="sectionSub">Nothing added yet.</div>`;
+  });
+}
+async function addKnowledge(category) {
+  const titleEl = document.getElementById("kb-" + category + "-title");
+  const bodyEl = document.getElementById("kb-" + category + "-body");
+  const title = titleEl.value.trim();
+  const body = bodyEl.value.trim();
+  const listEl = document.getElementById("kb-" + category + "-list");
+  if (!title || !body) {
+    listEl.insertAdjacentHTML("afterbegin", `<div class="sectionSub" style="color:var(--red);">Fill in both fields before adding.</div>`);
+    return;
+  }
+  const r = await api("/api/knowledge", "POST", { category, title, body }, true);
+  if (r.ok) {
+    titleEl.value = "";
+    bodyEl.value = "";
+    loadKnowledge();
+  } else {
+    listEl.insertAdjacentHTML("afterbegin", `<div class="rawErr">${r.data?.error || "Couldn't save"} (status ${r.status})</div>`);
+  }
+}
+async function deleteKnowledge(id) {
+  const r = await api("/api/knowledge/" + id, "DELETE", null, true);
+  if (r.ok) loadKnowledge();
+}
+
+/* ---------------- settings ---------------- */
+async function loadAgencySettings() {
+  const r = await api("/api/agency", "GET", null, true);
+  if (r.ok) {
+    const a = r.data?.agency || r.data;
+    agencyCache = { ...agencyCache, ...a };
+    document.getElementById("st-agent").value = a.agentName || a.agent_name || "";
+    document.getElementById("st-color").value = a.primaryColor || a.primary_color || "#F2A93B";
+    document.getElementById("st-greet-chat").value = a.greetingChat || a.greeting_chat || "";
+    document.getElementById("st-greet-wa").value = a.greetingWa || a.greeting_wa || "";
+    document.getElementById("ov-agent").textContent = a.agentName || a.agent_name || agencyCache.agentName || "your AI";
+    if (r.data?.stats) {
+      document.getElementById("stat-total").textContent = r.data.stats.total ?? 0;
+      document.getElementById("stat-hot").textContent = r.data.stats.hot ?? 0;
+      document.getElementById("stat-booked").textContent = r.data.stats.booked ?? 0;
+    }
+  } else {
+    document.getElementById("settingsMsg").innerHTML =
+      `<div class="rawErr">Couldn't load current settings (${r.data?.error || "check /api/agency route"}). You can still fill the form and save.</div>`;
+  }
+}
+async function saveSettings() {
+  setBtnLoading("st-savebtn", true);
+  const r = await api("/api/agency", "PUT", {
+    agent_name: document.getElementById("st-agent").value,
+    primary_color: document.getElementById("st-color").value,
+    greeting_chat: document.getElementById("st-greet-chat").value,
+    greeting_wa: document.getElementById("st-greet-wa").value,
+  }, true);
+  setBtnLoading("st-savebtn", false, "Save changes");
+  const msgEl = document.getElementById("settingsMsg");
+  if (r.ok) {
+    msgEl.innerHTML = `<div class="sectionSub" style="color:var(--teal);margin-top:10px;">✓ Saved</div>`;
+    agencyCache.agentName = document.getElementById("st-agent").value;
+    document.getElementById("ov-agent").textContent = agencyCache.agentName;
+  } else {
+    msgEl.innerHTML = `<div class="rawErr">${r.data?.error || "Save failed"} — check /api/agency route field names.</div>`;
+  }
+}
+
+/* ---------------- utils ---------------- */
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+</script>
+</body>
+</html>
